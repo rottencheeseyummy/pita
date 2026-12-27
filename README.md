@@ -36,6 +36,7 @@ Katalognya **tidak** selengkap Spotify. Lagu label besar umumnya tidak ada di Au
 - [Setup, login Google, dan build](docs/SETUP.md)
 - [Sumber musik, lisensi, dan batasnya](docs/SUMBER.md)
 - [Privasi](docs/PRIVASI.md)
+- [Ketentuan penggunaan](docs/KETENTUAN.md)
 
 ## Build dari kode
 
