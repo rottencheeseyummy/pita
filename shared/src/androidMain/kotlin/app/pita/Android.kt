@@ -95,6 +95,7 @@ class AndroidPlatform(val ctx: Context, roots: List<Int>, val notifIcon: Int) : 
     }.build()
     override val httpEngine = OkHttp.create { preconfigured = okHttp }
     override val library = AndroidLibrary(ctx, bridge)
+    override val songStorage: SongStorage = AndroidSongs(ctx, bridge, okHttp)
     override val blurSupported = Build.VERSION.SDK_INT >= 31
     override fun googleAuth(http: HttpClient): GoogleAuth = AndroidGoogleAuth(ctx, bridge)
     override fun createPlayer(graph: AppGraph): PitaPlayer = AndroidPlayer(ctx, graph)
@@ -265,7 +266,7 @@ class PitaPlaybackService : MediaSessionService() {
                     return f
                 }
                 override fun onAddMediaItems(s: MediaSession, c: MediaSession.ControllerInfo, l: MutableList<MediaItem>): ListenableFuture<MutableList<MediaItem>> =
-                    Futures.immediateFuture(l.map { i -> i.track()?.let { t -> runCatching { t.toItem(g.providers.streamUri(t)) }.getOrNull() } ?: i }.toMutableList())
+                    Futures.immediateFuture(l.map { i -> i.track()?.let { t -> runCatching { t.toItem(g.playbackUri(t)) }.getOrNull() } ?: i }.toMutableList())
             }).build()
         setMediaNotificationProvider(DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(p.notifIcon) })
     }
@@ -284,7 +285,7 @@ class PitaPlaybackService : MediaSessionService() {
 
     companion object {
         internal suspend fun saved(g: AppGraph): SavedQueue? = g.store.get("queue")?.let { runCatching { PitaJson.decodeFromString(SavedQueue.serializer(), it) }.getOrNull() }?.takeIf { it.queue.isNotEmpty() }
-        internal fun items(g: AppGraph, q: List<Track>) = q.mapNotNull { t -> runCatching { t.toItem(g.providers.streamUri(t)) }.getOrNull() }
+        internal fun items(g: AppGraph, q: List<Track>) = q.mapNotNull { t -> runCatching { t.toItem(g.playbackUri(t)) }.getOrNull() }
     }
 }
 
@@ -317,7 +318,7 @@ class AndroidPlayer(private val ctx: Context, private val graph: AppGraph) : Pit
 
     override fun positionMs() = c?.currentPosition ?: 0
     override fun play(tracks: List<Track>, startIndex: Int) = with { m ->
-        val ok = tracks.filter { runCatching { graph.providers.streamUri(it) }.isSuccess }; val at = ok.indexOf(tracks.getOrNull(startIndex)).coerceAtLeast(0)
+        val ok = tracks.filter { runCatching { graph.playbackUri(it) }.isSuccess }; val at = ok.indexOf(tracks.getOrNull(startIndex)).coerceAtLeast(0)
         if (ok.isEmpty()) _state.update { it.copy(error = "Audio lagu ini tidak tersedia di perangkat ini.") } else { m.setMediaItems(PitaPlaybackService.items(graph, ok), at, 0); m.prepare(); m.play() }
     }
     override fun toggle() = with { m -> if (m.playWhenReady && m.playbackState != androidx.media3.common.Player.STATE_ENDED && m.playerError == null) m.pause() else start(m) }

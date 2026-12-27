@@ -27,6 +27,7 @@ interface Platform {
     val dataDir: String
     val httpEngine: HttpClientEngine
     val library: LocalLibrary
+    val songStorage: SongStorage
     /** Blur latar editor: Android 12+ dan Windows. */
     val blurSupported: Boolean
     fun googleAuth(http: HttpClient): GoogleAuth
@@ -57,6 +58,8 @@ class AppGraph(val platform: Platform) {
     val http = pitaHttp(platform.httpEngine)
     val store = Store("${platform.dataDir}/pita.db")
     val providers = ProviderRegistry.default(http, platform.library)
+    val downloads = Downloads(scope, store, providers, platform.songStorage)
+    fun playbackUri(track: Track) = downloads.uri(track) ?: providers.streamUri(track)
     val local = providers.byId("local") as LocalProvider
     val ytMusic = providers.byId(YouTubeMusicProvider.PROVIDER_ID) as YouTubeMusicProvider
     val lyrics = LyricsRepository(LrclibClient(http), store, platform.library) { t ->
@@ -95,6 +98,8 @@ class AppGraph(val platform: Platform) {
             account = AccountManager(auth, drive, SyncEngine(drive, store, deviceId), store, scope)
             tracker = ListenTracker(deviceId, ::now, platform::uptimeMs) { l -> scope.launch { store.record(account.owner, l); account.requestSync() } }
             account.restore()
+            downloads.restore()
+            scope.launch { downloads.refresh() }
             player = platform.createPlayer(this@AppGraph)
             _ready.value = true
             combine(store.version, account.account) { _, _ -> }.conflate().collect { refresh() }

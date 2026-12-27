@@ -111,7 +111,7 @@ fun LazyListScope.searchResults(model: PitaModel, state: PlayerState, onPick: (L
     }
 }
 
-private enum class Shelf3(val label: String) { Liked("Disukai"), History("Riwayat"), Local("Di perangkat") }
+private enum class CollectionTab(val label: String) { Liked("Disukai"), Downloads("Unduhan"), History("Riwayat"), Local("Di perangkat") }
 
 private val Bulan = listOf("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember")
 fun dayLabel(day: Long, today: Long): String = when (day) {
@@ -122,20 +122,42 @@ fun dayLabel(day: Long, today: Long): String = when (day) {
 @Composable
 fun LibraryScreen(model: PitaModel, state: PlayerState, pad: PaddingValues) {
     val g = model.graph
-    var tab by remember { mutableStateOf(Shelf3.Liked) }
+    val saved by g.downloads.songs.collectAsState()
+    val transfers by g.downloads.active.collectAsState()
+    var tab by remember { mutableStateOf(CollectionTab.Liked) }
     val liked by g.liked.collectAsState(); val version by g.store.version.collectAsState(); val acc by g.account.account.collectAsState(); val streak by g.streak.collectAsState()
     val history by produceState<List<Listen>>(emptyList(), version, acc) { value = g.store.history(g.account.owner) }
     var local by remember { mutableStateOf<List<Track>?>(null) }; var scanned by remember { mutableStateOf(false) }
-    LaunchedEffect(tab) { if (tab == Shelf3.Local && !scanned) { local = g.local.all(); scanned = true } }
+    LaunchedEffect(tab, saved) { if (tab == CollectionTab.Local) { local = g.local.all(true); scanned = true } }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), contentPadding = pad) {
-        item { ScreenHead("Koleksi", model); Segments(Shelf3.entries.map { it to it.label }, tab, Spools[2]) { tab = it }; Spacer(Modifier.height(14.dp)) }
+        item {
+            ScreenHead("Koleksi", model)
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                Segments(CollectionTab.entries.map { it to it.label }, tab, Spools[2]) { tab = it }
+            }
+            Spacer(Modifier.height(14.dp))
+        }
         when (tab) {
-            Shelf3.Liked -> if (liked.isEmpty()) item { Notice("Belum ada yang disukai", "Ketuk hati di pemutar, dan lagunya tersimpan di sini.", Modifier.padding(top = 8.dp), "Jelajahi lagu") { model.place = Place.Explore } }
+            CollectionTab.Liked -> if (liked.isEmpty()) item { Notice("Belum ada yang disukai", "Ketuk hati di pemutar, dan lagunya tersimpan di sini.", Modifier.padding(top = 8.dp), "Jelajahi lagu") { model.place = Place.Explore } }
             else {
                 item { Btn("Putar semua", Icons.Play) { model.play(liked) }; Spacer(Modifier.height(8.dp)) }
                 items(liked.size) { i -> val t = liked[i]; TrackRow(t, active = state.track?.key == t.key, onLong = { model.sheet = Sheet.Detail(t) }, trailing = { MoreBtn(model, t) }) { model.play(liked, i) } }
             }
-            Shelf3.History -> if (history.isEmpty()) item { Notice("Riwayat masih kosong", "Lagu yang kamu dengarkan lebih dari 5 detik muncul di sini.") }
+            CollectionTab.Downloads -> {
+                downloadHeader(model)
+                items(transfers.values.toList(), key = { "transfer-" + it.track.key }) { transfer ->
+                    TrackRow(transfer.track, sub = transfer.label, trailing = {
+                        IconBtn(Icons.Close, "Batalkan unduhan") { g.downloads.cancel(transfer.track) }
+                    }) { model.sheet = Sheet.Detail(transfer.track) }
+                }
+                val songs = saved.values.map { it.track }
+                itemsIndexed(songs, key = { _, track -> track.key }) { i, track ->
+                    TrackRow(track, active = state.track?.key == track.key,
+                        onLong = { model.sheet = Sheet.Detail(track) }, trailing = { MoreBtn(model, track) }
+                    ) { model.play(songs, i) }
+                }
+            }
+            CollectionTab.History -> if (history.isEmpty()) item { Notice("Riwayat masih kosong", "Lagu yang kamu dengarkan lebih dari 5 detik muncul di sini.") }
             else history.groupBy { it.day }.forEach { (day, rows) ->
                 item { T(dayLabel(day, streak.today), LocalType.current.heading, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)) }
                 items(rows.size) { i ->
@@ -143,7 +165,7 @@ fun LibraryScreen(model: PitaModel, state: PlayerState, pad: PaddingValues) {
                     TrackRow(t, active = state.track?.key == t.key, sub = "${t.artist} - didengarkan ${formatTime(l.ms)}", onLong = { model.sheet = Sheet.Detail(t) }, trailing = { IconBtn(Icons.Close, "Hapus ${t.title} dari riwayat", size = 18.dp) { g.redactOne(l.id) } }) { model.play(listOf(t)) }
                 }
             }
-            Shelf3.Local -> {
+            CollectionTab.Local -> {
                 val files = local
                 when {
                     !scanned -> item { T("Memindai...", color = LocalColors.current.soft) }

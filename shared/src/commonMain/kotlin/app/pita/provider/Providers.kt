@@ -175,6 +175,9 @@ class AudiusProvider(private val http: HttpClient, private val base: String = "h
                 description = s("description"),
                 permalink = s("permalink")?.let { "https://audius.co$it" },
                 license = s("license"),
+                downloadAllowed = b("is_download_gated") != true &&
+                    (((o["access"] as? JsonObject)?.get("download") as? JsonPrimitive)?.booleanOrNull
+                        ?: (b("is_downloadable") == true)),
                 artistId = (user?.get("id") as? JsonPrimitive)?.contentOrNull,
             )
         }
@@ -220,6 +223,7 @@ class JamendoProvider(private val http: HttpClient, private val clientId: String
                     artist = s("artist_name") ?: "Artis tidak diketahui", album = s("album_name"),
                     artwork = s("image"), artworkLarge = s("album_image") ?: s("image"),
                     durationMs = (s("duration")?.toLongOrNull() ?: 0) * 1000, released = s("releasedate"),
+                    downloadAllowed = (o["audiodownload_allowed"] as? JsonPrimitive)?.booleanOrNull == true && s("audiodownload") != null,
                     permalink = s("shareurl"), license = s("license_ccurl"), audioUri = s("audio") ?: return@mapNotNull null,
                 )
             }

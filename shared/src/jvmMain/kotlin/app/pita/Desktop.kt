@@ -117,7 +117,7 @@ class DesktopPlayer(private val graph: AppGraph, private val engine: Engine?) : 
         error = null; loaded = false; wantPlay = play; pendingSeek = null
         val e = engine
         if (e == null) { error = "Mesin audio Windows tidak ditemukan. Pasang ulang Pita."; wantPlay = false; publish(); return }
-        if (t.provider == app.pita.provider.YouTubeMusicProvider.PROVIDER_ID) {
+        if (t.provider == app.pita.provider.YouTubeMusicProvider.PROVIDER_ID && graph.downloads.uri(t) == null) {
             publish(); persist()
             loadJob = graph.scope.launch {
                 try {
@@ -138,7 +138,7 @@ class DesktopPlayer(private val graph: AppGraph, private val engine: Engine?) : 
             return
         }
         try {
-            val r = e.pita_load(WString(graph.providers.streamUri(t)), WString(t.title), WString(t.artist), WString(t.artwork.orEmpty()), at, flag(play))
+            val r = e.pita_load(WString(graph.playbackUri(t)), WString(t.title), WString(t.artist), WString(t.artwork.orEmpty()), at, flag(play))
             if (r != 0) failed(r) else loaded = true
         } catch (x: PitaError) { error = x.message; wantPlay = false }
         publish(); persist()
@@ -226,7 +226,7 @@ class DesktopLibrary(private val dir: File) : LocalLibrary {
         val f = runCatching { File(URI(track.audioUri!!)) }.getOrNull() ?: return@withContext null
         File(f.parentFile, f.nameWithoutExtension + ".lrc").takeIf { it.exists() && it.length() < 500_000 }?.readText()
     }
-    private companion object { val EXT = setOf("mp3", "m4a", "aac", "flac", "wav", "wma", "ogg", "opus") }
+    private companion object { val EXT = setOf("mp3", "m4a", "aac", "flac", "wav", "wma", "ogg", "opus", "webm") }
 }
 
 /** Pembaca tag kecil: ID3v2 (MP3) dan Vorbis comment (FLAC). Format lain memakai nama berkas. */
@@ -351,6 +351,7 @@ class DesktopPlatform : Platform {
     override val dataDir: String = (System.getProperty("pita.data") ?: "${System.getenv("LOCALAPPDATA") ?: System.getProperty("user.home")}\\Pita\\data").also { File(it).mkdirs() }
     override val httpEngine = OkHttp.create()
     override val library = DesktopLibrary(File(dataDir))
+    override val songStorage: SongStorage = DesktopSongs(File(System.getProperty("user.home"), "Music/Pita"))
     override val blurSupported = true
     lateinit var player: DesktopPlayer; private set
     override fun googleAuth(http: HttpClient) = DesktopGoogleAuth(http, File(dataDir))

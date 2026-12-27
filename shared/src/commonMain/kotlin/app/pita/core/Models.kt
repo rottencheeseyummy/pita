@@ -27,8 +27,10 @@ data class Track(
     val audioUri: String? = null,
     /** ID halaman artis pada provider bila tersedia (mis. YouTube Music channel/browseId). */
     val artistId: String? = null,
+    val downloadAllowed: Boolean = false,
 ) {
     val key: String get() = "$provider:$id"
+    val canDownload: Boolean get() = provider == "ytmusic" || (downloadAllowed && (provider == "jamendo" || provider == "audius"))
 }
 
 /** Ringkasan artis dari provider untuk pencarian dan kartu artis. */

@@ -10,15 +10,25 @@ Semua paket ada di [Releases](https://github.com/rottencheeseyummy/pita/releases
 
 | Perangkat | Berkas |
 |---|---|
-| Kebanyakan HP Android | `Pita-1.0.0-arm64-v8a.apk` |
-| HP Android 32-bit | `Pita-1.0.0-armeabi-v7a.apk` |
-| Tidak yakin jenis HP-nya | `Pita-1.0.0-universal.apk` |
-| Windows 11, dengan installer | `Pita-1.0.0.msi` |
-| Windows 11, tanpa memasang | `Pita-1.0.0-windows-portabel.zip` |
+| Kebanyakan HP Android | `Pita-1.0.3-arm64-v8a.apk` |
+| HP Android 32-bit | `Pita-1.0.3-armeabi-v7a.apk` |
+| Tidak yakin jenis HP-nya | `Pita-1.0.3-universal.apk` |
+| Windows 11, dengan installer | `Pita-1.0.3.msi` |
+| Windows 11, tanpa memasang | `Pita-1.0.3-windows-portable.zip` |
 
 Android akan meminta izin memasang dari luar Play Store. Windows SmartScreen bisa memperingatkan karena installer belum bertanda tangan. Cocokkan berkas dengan `SHA256SUMS.txt` bila ingin memastikan isinya utuh.
 
 ![Pemutar dengan lirik per kata di Windows](docs/gambar/windows.png)
+
+## Unduh lagu ke perangkat
+
+1. Buka pemutar dan tekan ikon unduh di samping hati, atau pilih **Unduh lagu** di menu tiga titik.
+2. Buka **Koleksi > Unduhan** untuk melihat progres, membatalkan unduhan, atau memutar lagu yang sudah tersimpan. Biarkan Pita terbuka sampai selesai.
+3. Buka folder **Music/Pita** di penyimpanan internal Android atau **%USERPROFILE%\\Music\\Pita** di Windows untuk mengakses berkas. Gunakan pengelola berkas untuk menghapusnya.
+
+Pita mendahulukan salinan lokal ketika lagu diputar lagi. Audio tetap dalam format yang diberikan sumber. Daftar unduhan berlaku untuk perangkat ini dan berkas audio tidak disinkronkan ke Drive. Sampul atau lirik daring mungkin masih memerlukan internet.
+
+Ketersediaan unduhan tergantung sumber dan akses lagu. Gunakan fitur ini untuk musik yang boleh kamu simpan. Android 6 sampai 9 meminta izin penyimpanan saat pertama kali menyimpan lagu.
 
 ## Yang bisa dilakukan
 
