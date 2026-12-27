@@ -309,7 +309,7 @@ class AndroidPlayer(private val ctx: Context, private val graph: AppGraph) : Pit
 
     private fun publish(m: MediaController) {
         val e = m.playerError
-        val msg = e?.let { if (it.errorCode in 2000..2002) "Koneksi terputus saat memuat lagu." else if (it.errorCode in 3000..4999) "Format lagu ini tidak bisa diputar di perangkat ini." else "Lagu ini gagal dimuat." }
+        val msg = e?.let { if (it.errorCode == 2000) "Audio gagal dimuat. Coba putar lagi." else if (it.errorCode in 2001..2002) "Koneksi terputus saat memuat lagu." else if (it.errorCode in 3000..4999) "Format lagu ini tidak bisa diputar di perangkat ini." else "Lagu ini gagal dimuat." }
         val i = if (m.mediaItemCount == 0) -1 else m.currentMediaItemIndex
         _state.value = PlayerState(queue, i, m.playWhenReady && e == null && m.playbackState != androidx.media3.common.Player.STATE_ENDED, m.playbackState == androidx.media3.common.Player.STATE_BUFFERING && m.playWhenReady,
             m.duration.takeIf { it > 0 } ?: queue.getOrNull(i)?.durationMs ?: 0, m.shuffleModeEnabled, when (m.repeatMode) { androidx.media3.common.Player.REPEAT_MODE_ALL -> RepeatMode.All; androidx.media3.common.Player.REPEAT_MODE_ONE -> RepeatMode.One; else -> RepeatMode.Off }, msg)

@@ -28,6 +28,7 @@ sealed interface ResolvedStream {
         val requireBoundedRange: Boolean = false,
         val rangeChunkSizeBytes: Long = 512L * 1024L,
         val useRangeChunks: Boolean = false,
+        val itag: Int? = null,
         val sabrFallback: ((startMs: Long, positionMs: () -> Long) -> Flow<ByteArray>)? = null,
     ) : ResolvedStream
 

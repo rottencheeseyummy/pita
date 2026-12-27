@@ -8,8 +8,6 @@ import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
-import okhttp3.Request
-import java.io.IOException
 import java.net.InetSocketAddress
 import java.security.SecureRandom
 import java.util.Base64
@@ -95,22 +93,12 @@ class DesktopAudioProxy(
                     ex.sendResponseHeaders(302, -1)
                 }
             }
-        } catch (_: IOException) {
-            // Klien (MediaPlayer) memutus koneksi saat seek atau ganti lagu — hal yang normal.
-        } catch (e: Exception) {
-            println("Pita proxy: ${e::class.simpleName}: ${e.message}")
-            runCatching { ex.sendResponseHeaders(502, -1) }
+        } catch (_: Exception) {
+            // A failed upstream request must not be reported as a successful empty track.
+            if (ex.responseCode == -1) runCatching { ex.sendResponseHeaders(502, -1) }
         } finally {
             runCatching { ex.close() }
         }
-    }
-
-    private fun parseRange(header: String?, total: Long?): Pair<Long, Long?> {
-        if (header.isNullOrBlank() || !header.startsWith("bytes=")) return 0L to total?.let { it - 1 }
-        val spec = header.removePrefix("bytes=").substringBefore(',').trim()
-        val start = spec.substringBefore('-').toLongOrNull() ?: 0L
-        val end = spec.substringAfter('-', "").toLongOrNull() ?: total?.let { it - 1 }
-        return start.coerceAtLeast(0L) to end
     }
 
     private fun serveDirect(
@@ -120,123 +108,54 @@ class DesktopAudioProxy(
         rangeHeader: String?,
         headOnly: Boolean,
     ) {
-        var stream = initial
-        val contentType = stream.mimeType?.substringBefore(';')?.trim()?.ifBlank { null } ?: "audio/mp4"
-        var total = stream.contentLength ?: probeLength(stream)
-        val (start, requestedEnd) = parseRange(rangeHeader, total)
-        val end = when {
-            requestedEnd != null && total != null -> requestedEnd.coerceAtMost(total - 1)
-            requestedEnd != null -> requestedEnd
-            total != null -> total - 1
-            else -> null
+        val range = rangeHeader?.let { Regex("""bytes=(\d*)-(\d*)""", RegexOption.IGNORE_CASE).matchEntire(it.trim()) }
+        var total = initial.contentLength?.takeIf { it > 0 }
+        fun unsatisfied() {
+            total?.let { ex.responseHeaders.set("Content-Range", "bytes */$it") }
+            ex.sendResponseHeaders(416, -1)
         }
-        val isPartial = !rangeHeader.isNullOrBlank()
-        val respLen = if (end != null && end >= start) (end - start + 1) else -1L
-
-        ex.responseHeaders.set("Content-Type", contentType)
-        ex.responseHeaders.set("Accept-Ranges", "bytes")
-        if (isPartial && total != null && end != null) {
-            ex.responseHeaders.set("Content-Range", "bytes $start-$end/$total")
-            ex.sendResponseHeaders(206, if (headOnly) -1L else respLen)
-        } else if (headOnly) {
-            if (total != null) ex.responseHeaders.set("Content-Length", total.toString())
-            ex.sendResponseHeaders(200, -1L)
-        } else {
-            ex.sendResponseHeaders(200, if (respLen > 0) respLen else 0L)
+        val suffix = range?.groupValues?.get(1) == ""
+        val endValue = range?.groupValues?.get(2)?.toLongOrNull()
+        if (rangeHeader != null && (range == null || (suffix && (total == null || endValue == null || endValue == 0L)))) {
+            return unsatisfied()
         }
-        if (headOnly) return
+        val start = if (suffix) (total!! - endValue!!).coerceAtLeast(0L)
+            else range?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+        val end = if (suffix) null else endValue
+        if ((end != null && end < start) || (total != null && start >= total)) return unsatisfied()
 
-        val chunkSize = stream.rangeChunkSizeBytes.coerceIn(64L * 1024L, 2L * 1024L * 1024L)
-        val out = ex.responseBody
-        var pos = start
-        var retriedRefresh = false
-        val buf = ByteArray(32 * 1024)
-
-        while (end == null || pos <= end) {
-            val wantChunk = stream.requireBoundedRange || stream.useRangeChunks || total == null
-            val chunkEnd = when {
-                wantChunk && end != null -> minOf(pos + chunkSize - 1, end)
-                wantChunk -> pos + chunkSize - 1
-                else -> end
-            }
-            val req = Request.Builder().url(stream.url).apply {
-                stream.headers.forEach { (k, v) -> header(k, v) }
-                if (chunkEnd != null) header("Range", "bytes=$pos-$chunkEnd")
-                else if (pos > 0) header("Range", "bytes=$pos-")
-            }.build()
-
-            val resp = okHttp.newCall(req).execute()
-            if (resp.code == 403 || resp.code == 410) {
-                resp.close()
-                if (!retriedRefresh) {
-                    retriedRefresh = true
-                    val refreshed = runCatching {
-                        runBlocking {
-                            ytMusic.invalidate(entry.videoId)
-                            ytMusic.resolveVideo(entry.videoId, excludedClients = setOfNotNull(stream.profileId.ifBlank { null }), preferMp4 = true, forceRefresh = true)
-                        }
-                    }.getOrNull()
-                    if (refreshed is ResolvedStream.Direct) {
-                        stream = refreshed
-                        entry.stream = refreshed
-                        if (total == null) total = refreshed.contentLength
-                        continue
-                    } else if (refreshed is ResolvedStream.Sabr) {
-                        entry.stream = refreshed
-                        streamSabrBytes(refreshed, out)
-                        return
-                    }
+        AudioRangeReader(okHttp, initial, start, end) { old ->
+            ytMusic.refreshAudio(entry.videoId, old, true)
+        }.use { reader ->
+            if (!headOnly || total == null) {
+                val fallback = reader.open()
+                if (fallback != null) {
+                    entry.stream = fallback
+                    return serveSabr(ex, fallback, headOnly)
                 }
-                val fallback = stream.sabrFallback
-                if (fallback != null && pos == 0L) {
-                    streamSabrFlow(fallback, out)
-                    return
-                }
-                throw IOException("Upstream returned HTTP ${resp.code}")
+                if (reader.stream !== initial) entry.stream = reader.stream
+                total = reader.total
             }
-            if (!resp.isSuccessful) {
-                val code = resp.code
-                resp.close()
-                if (code == 416) break
-                throw IOException("Upstream HTTP $code")
+            val length = reader.remaining
+            if (length == 0L && range != null) return unsatisfied()
+            val mime = reader.stream.mimeType?.substringBefore(';')?.trim()?.ifBlank { null } ?: "audio/mp4"
+            ex.responseHeaders.set("Content-Type", mime)
+            ex.responseHeaders.set("Accept-Ranges", "bytes")
+            val partial = range != null && length != null
+            if (partial) {
+                ex.responseHeaders.set("Content-Range", "bytes $start-${start + length!! - 1}/${total ?: "*"}")
             }
-
-            resp.use { r ->
-                val body = r.body
-                val input = body.byteStream()
-                var got = 0L
-                var sinceFlush = 0L
-                while (true) {
-                    val n = input.read(buf)
-                    if (n < 0) break
-                    out.write(buf, 0, n)
-                    pos += n
-                    got += n
-                    sinceFlush += n
-                    if (sinceFlush >= 64 * 1024L) {
-                        out.flush()
-                        sinceFlush = 0L
-                    }
-                }
-                if (sinceFlush > 0L) out.flush()
-                if (got == 0L) return
-                if (!wantChunk) return
+            if (headOnly && length != null) ex.responseHeaders.set("Content-Length", length.toString())
+            ex.sendResponseHeaders(if (partial) 206 else 200, if (headOnly) -1 else length ?: 0L)
+            if (headOnly) return
+            val out = ex.responseBody
+            val buffer = ByteArray(32 * 1024)
+            while (true) {
+                val n = reader.read(buffer, 0, buffer.size)
+                if (n < 0) break
+                out.write(buffer, 0, n)
             }
-        }
-    }
-
-    private fun probeLength(stream: ResolvedStream.Direct): Long? {
-        return try {
-            val req = Request.Builder().url(stream.url).apply {
-                stream.headers.forEach { (k, v) -> header(k, v) }
-                header("Range", "bytes=0-0")
-            }.build()
-            okHttp.newCall(req).execute().use { r ->
-                r.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull()
-                    ?: r.header("Content-Length")?.toLongOrNull()?.takeIf { r.code == 200 }
-            }
-        } catch (_: Exception) {
-            null
+            out.flush()
         }
     }
 

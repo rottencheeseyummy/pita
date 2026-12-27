@@ -11,7 +11,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 const val APP_NAME = "Pita"
-const val APP_VERSION = "1.0.0"
+const val APP_VERSION = "1.0.2"
 
 fun pitaHttp(engine: HttpClientEngine) = HttpClient(engine) {
     expectSuccess = false

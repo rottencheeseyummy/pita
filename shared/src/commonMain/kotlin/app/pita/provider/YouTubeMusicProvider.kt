@@ -202,12 +202,12 @@ class YouTubeMusicProvider(
             val hit = cacheLock.withLock { streamCache[videoId]?.takeIf { it.usable(nowMs) }?.stream }
             if (hit != null) return hit.toResolved()
         }
-        val extracted = try {
+        val extracted = retryAudioLookup { try {
             val hints = ContentHints(
                 wantVideo = false,
                 sabrFirst = false,
             ).withStreamCapabilities(
-                allowHls = true,
+                allowHls = false, // Both players consume audio bytes, not HLS playlists.
                 allowSabr = true,
                 allowBoundedRange = true,
                 allowProgressive = true,
@@ -222,10 +222,11 @@ class YouTubeMusicProvider(
         } catch (e: CancellationException) {
             throw e
         } catch (e: StreamResolveException) {
+            if (e.reason == StreamResolveException.Reason.NETWORK) throw PitaError.Offline()
             throw PitaError.NotPlayable(friendlyStreamReason(e))
         } catch (e: Exception) {
             throw wrapError(e)
-        } ?: throw PitaError.NotPlayable("Audio untuk lagu ini tidak tersedia saat ini.")
+        } ?: throw PitaError.NotPlayable("Audio untuk lagu ini tidak tersedia saat ini.") }
 
         cacheLock.withLock {
             if (streamCache.size > 64) streamCache.clear()
@@ -285,6 +286,7 @@ class YouTubeMusicProvider(
         }
         return ResolvedStream.Direct(
             url = audioUrl,
+            itag = itag,
             headers = headers,
             profileId = profileId,
             contentLength = contentLengthBytes,
@@ -367,5 +369,15 @@ class YouTubeMusicProvider(
                 url
             }
         }
+    }
+}
+
+
+internal suspend fun <T> retryAudioLookup(block: suspend () -> T): T {
+    try {
+        return block()
+    } catch (_: PitaError.Offline) {
+        kotlinx.coroutines.delay(500)
+        return block()
     }
 }
