@@ -1,0 +1,37 @@
+name: Publish Pita v1.0.2
+on:
+  push:
+    branches: ['release/v1.0.2']
+    paths: ['release-assets.json']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'rottencheeseyummy/pita'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check release files and publish verified binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/contents/release-assets.json?ref=$GITHUB_SHA" --jq .content | base64 -d > manifest.json
+          target=$(jq -er '.commit' manifest.json)
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$target"
+          mkdir dist
+          for asset in Pita-1.0.2-{universal,arm64-v8a,armeabi-v7a,x86_64}.apk Pita-1.0.2.msi Pita-1.0.2-windows-portable.zip; do
+            jq -er --arg name "$asset" '.assets[$name].parts[]' manifest.json > parts
+            while read -r sha; do
+              [[ $sha =~ ^[0-9a-f]{40}$ ]]
+              gh api -H "Accept: application/vnd.github.raw+json" "repos/$GH_REPO/git/blobs/$sha" >> "dist/$asset"
+            done < parts
+            digest=$(jq -er --arg name "$asset" '.assets[$name].sha256' manifest.json)
+            [[ $digest =~ ^[0-9a-f]{64}$ ]]
+            echo "$digest  $asset" >> dist/SHA256SUMS.txt
+          done
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          gh release create v1.0.2 dist/* --target "$target" --title "Pita 1.0.2" --notes "Perbaikan pemutaran YouTube Music di Android dan Windows. Pita mencoba kembali saat koneksi terganggu sementara dan menjaga posisi audio saat memuat bagian berikutnya. Untuk Android, pilih APK universal jika tidak yakin dengan arsitektur perangkat."
+          gh release view v1.0.2 --json tagName,isDraft,assets --jq '{tagName,isDraft,files:[.assets[].name]}'
