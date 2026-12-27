@@ -42,7 +42,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "Pita"
-            packageVersion = "1.0.2"
+            packageVersion = "1.0.3"
             description = "Pita - pemutar musik"
             vendor = "Pita"
             modules("java.net.http", "jdk.crypto.ec", "jdk.httpserver", "java.sql", "jdk.unsupported", "java.naming")

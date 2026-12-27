@@ -239,6 +239,7 @@ private fun Title(model: PitaModel, track: Track, ink: Color, short: Boolean) {
             val artistMod = if (track.artistId != null) Modifier.clip(RoundedCornerShape(6.dp)).tap("Buka artis ${track.artist}", tint = ink) { model.openArtistOf(track) } else Modifier
             T(track.artist, LocalType.current.body, ink, artistMod, lines = 1)
         }
+        DownloadAction(model, track, ink)
         IconBtn(if (on) Icons.HeartFull else Icons.Heart, if (on) "Batal suka" else "Suka", ink, size = 28.dp, box = 52.dp, selected = on) { model.graph.toggleLike(track) }
     }
 }

@@ -17,8 +17,8 @@ android {
         applicationId = "app.pita.music"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.0.3"
     }
     signingConfigs {
         if (signing.getProperty("storeFile") != null) create("release") {

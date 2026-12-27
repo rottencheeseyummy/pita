@@ -237,6 +237,7 @@ private fun DetailSheet(model: PitaModel, state: PlayerState, t: Track, modifier
         Column { T(t.title, LocalType.current.title, modifier = Modifier.semantics { heading() }); T(t.artist, color = c.soft) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (state.track?.key != t.key) Btn("Putar", Icons.Play, sp.front, sp.ink) { model.play(listOf(t)); model.sheet = null }
+            DownloadAction(model, t)
             GhostBtn("Putar berikutnya", Icons.PlayNext) { model.player.playNext(t); model.say("Diputar setelah lagu ini."); model.sheet = null }
             GhostBtn("Tambah ke antrean", Icons.Plus) { model.player.addToQueue(t); model.say("Masuk antrean."); model.sheet = null }
             GhostBtn(if (on) "Batal suka" else "Suka", if (on) Icons.HeartFull else Icons.Heart) { g.toggleLike(t) }
@@ -244,6 +245,9 @@ private fun DetailSheet(model: PitaModel, state: PlayerState, t: Track, modifier
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             @Composable fun fact(k: String, v: String?) { if (!v.isNullOrBlank()) Row { T(k, LocalType.current.small, c.soft, Modifier.width(112.dp)); T(v, LocalType.current.small) } }
+            val saved by g.downloads.songs.collectAsState()
+            saved[t.key]?.let { fact("Tersimpan", "Music/Pita/${it.name}") }
+            if (!t.canDownload && t.provider != "local" && saved[t.key] == null) fact("Unduhan", "Tidak disediakan oleh sumber lagu.")
             fact("Album", t.album); fact("Durasi", if (t.durationMs > 0) formatTime(t.durationMs) else null); fact("Genre", t.genre); fact("Suasana", t.mood); fact("Rilis", t.released)
             fact("Diputar", t.plays?.let { "${it.toString().reversed().chunked(3).joinToString(".").reversed()} kali di ${prov?.name}" }); fact("Lisensi", t.license); fact("Sumber", prov?.name ?: t.provider)
         }

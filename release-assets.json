@@ -1,0 +1,70 @@
+{
+  "commit": "cd4bd7e8542b8c4c716f23946fc51d94b563c1e7",
+  "assets": {
+    "Pita-1.0.3-universal.apk": {
+      "sha256": "9f4fa98a3b8464009ed25d30f6d04f470e32541b11aab5cb692538ec17b2d4bb",
+      "parts": [
+        "0e21ed05b59f28fee253c13fa3b50bb0daf5a614",
+        "21fc262a886303b1e09cccd3747c9fde4eedd8e0"
+      ]
+    },
+    "Pita-1.0.3-arm64-v8a.apk": {
+      "sha256": "f2e1defe9b23941b250b47f0dc7507bb2f5971158d8d53d5b534f11becd2cfdb",
+      "parts": [
+        "e4f57bc6274757341d4cb982d77cb61eb0bef277"
+      ]
+    },
+    "Pita-1.0.3-armeabi-v7a.apk": {
+      "sha256": "6a7fdf76489878a607e5bb7595a05528fe87cba49ad158b7863c84b757127768",
+      "parts": [
+        "39fea5ffc669b88d3fd56f64e7b8b584f93f3a2a"
+      ]
+    },
+    "Pita-1.0.3-x86_64.apk": {
+      "sha256": "85506fc976dc03c26e5749732519d9d7d585981f03cb65cadea1a4c94daddd16",
+      "parts": [
+        "4d5c76d9cd87046b33ce4ba05db00ce34ca6056a"
+      ]
+    },
+    "Pita-1.0.3.msi": {
+      "sha256": "3358ec9d958ff6f0611511205c82978915f97b2f8c2633834e783960c753ea8b",
+      "parts": [
+        "5451a79c6f288cd17e7853fe9a34d59e6fb93466",
+        "b9441b24a16a06dae48667fb2d094c325efb258c",
+        "734b77eb3ed6a41c8d8052596b6db0308815ccd1",
+        "4e2efe2a32589d710f03c97659137a596af6e679",
+        "dfae9c1cbf7095a57b999f4e59329b35892837ad",
+        "df8a7e93dc8288f006283843d512deb7627ea4f4",
+        "891ef425e90979b5270f5967722443cea4d9f734",
+        "6260a3cd2c803535d514fa61f026ba0969e3b833",
+        "39fc9884f7ee2d9cbb0eabb9d358493324731c92",
+        "53cc0e7eb199a99264805c831daedf9012715854",
+        "dabf3ef83d5bfa37ad4477fba18e07d845792f5f",
+        "3e7a469ac27992812a06964de96a3184a11452df",
+        "65bd242a4f4b268f402a7ddd48c7b49d9ba42efd",
+        "ab212487476c5b930caa6fb76ac40faaab2f375c",
+        "131b66ac182dd092951fcf36e9e153981da16fb6"
+      ]
+    },
+    "Pita-1.0.3-windows-portable.zip": {
+      "sha256": "7303a694cce4fd7602b53a34bbce447250079cc1329be66d11aad1000b374b42",
+      "parts": [
+        "e8a65d90f3284f5b4ada83543d13a2fe2b1d316a",
+        "7d6e95741f59be709021981081b0dd297045da77",
+        "59b5ba6fd4ffd98d1cd21462949faa6ba9e1cbb7",
+        "5446a6a2766add24f480395a9c147381cb98a1f1",
+        "eba561bb010c5f6f84c45888762b92779f0b7627",
+        "1610b866d00068ba35fa03779be2aa4db6c59adb",
+        "a92c8669bdc8fe745a3277e74ff6e6e678d5d28b",
+        "dd6da86390cf72cdbd2bdb89281261ac45296b3b",
+        "d21d5158b1b6c23abe1e2a6bc12bbbade02a176b",
+        "f6a5a1d5e46356134668af4d980055a634d59301",
+        "9735bfcac89263f39f30b23cf4db38a2af3a26db",
+        "cc608064c3c190f01f210c8f051966d0a0882b2b",
+        "c666376e497553056f99fec3d4889c6abf61c1fe",
+        "806b8276533ef685e91691df2508675f7f0bec45",
+        "c7b3b53d93b0af675fc02de95d4dfaaf33830ace"
+      ]
+    }
+  }
+}
