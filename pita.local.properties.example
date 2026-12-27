@@ -1,0 +1,15 @@
+# Salin menjadi pita.local.properties (sudah ada di .gitignore). Semua opsional.
+# Tanpa file ini aplikasi tetap berjalan: Audius + berkas lokal + LRCLIB.
+
+# Client OAuth bertipe "Desktop app" dari Google Cloud Console (untuk Windows).
+google.desktop.clientId=
+google.desktop.clientSecret=
+
+# Set true setelah client OAuth bertipe "Android" (package + SHA-1) dibuat.
+google.android.enabled=false
+
+# Client ID Jamendo (https://devportal.jamendo.com) - non-komersial saja.
+jamendo.clientId=
+
+# URL proyek/halaman kontak untuk header User-Agent. LRCLIB memintanya bila aplikasi dibagikan ke orang lain.
+app.contactUrl=
