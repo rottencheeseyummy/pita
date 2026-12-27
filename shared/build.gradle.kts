@@ -59,6 +59,10 @@ kotlin {
                 api(libs.datetime)
                 api(libs.ktor.core)
                 implementation(libs.ktor.okhttp)
+                implementation(libs.ktor.negotiation)
+                implementation(libs.ktor.encoding)
+                implementation(libs.ktor.json)
+                api(libs.innertubex)
                 api(libs.coil.compose)
                 implementation(libs.coil.ktor)
                 api(libs.sqlite)
@@ -96,6 +100,7 @@ compose.resources { packageOfResClass = "app.pita.res"; publicResClass = true }
 tasks.withType<Test>().configureEach {
     // ./gradlew :shared:jvmTest -Ppita.screens=1 merender layar ke shared/build/screens (butuh internet).
     providers.gradleProperty("pita.screens").orNull?.let { systemProperty("pita.screens", it) }
+    providers.gradleProperty("pita.live").orNull?.let { systemProperty("pita.live", it) }
     systemProperty("pita.volume", "0")
     maxHeapSize = "1g"
 }

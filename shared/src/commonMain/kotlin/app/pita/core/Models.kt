@@ -25,7 +25,7 @@ data class Track(
     val license: String? = null,
     /** URI audio langsung bila provider memberikannya di metadata (Jamendo, berkas lokal). */
     val audioUri: String? = null,
-    /** ID halaman artis pada provider bila tersedia. */
+    /** ID halaman artis pada provider bila tersedia (mis. YouTube Music channel/browseId). */
     val artistId: String? = null,
 ) {
     val key: String get() = "$provider:$id"

@@ -71,6 +71,8 @@ class DesktopPlayer(private val graph: AppGraph, private val engine: Engine?) : 
     override val state: StateFlow<PlayerState> = _state
     private var wantPlay = false; private var error: String? = null; private var loaded = false; private var skips = 0
     private var pendingSeek: Pair<Long, Long>? = null
+    private var loadJob: Job? = null
+    private val proxy = DesktopAudioProxy(graph.ytMusic)
 
     init {
         graph.scope.launch {
@@ -111,9 +113,30 @@ class DesktopPlayer(private val graph: AppGraph, private val engine: Engine?) : 
 
     private fun load(play: Boolean, at: Long = 0) {
         val t = q.current ?: return
+        loadJob?.cancel()
         error = null; loaded = false; wantPlay = play; pendingSeek = null
         val e = engine
         if (e == null) { error = "Mesin audio Windows tidak ditemukan. Pasang ulang Pita."; wantPlay = false; publish(); return }
+        if (t.provider == app.pita.provider.YouTubeMusicProvider.PROVIDER_ID) {
+            publish(); persist()
+            loadJob = graph.scope.launch {
+                try {
+                    val resolved = withContext(Dispatchers.IO) { graph.ytMusic.resolveVideo(t.id, preferMp4 = true) }
+                    val localUrl = proxy.register(t.id, resolved)
+                    if (q.current?.key != t.key) return@launch
+                    val r = e.pita_load(WString(localUrl), WString(t.title), WString(t.artist), WString(t.artwork.orEmpty()), at, flag(wantPlay))
+                    if (r != 0) failed(r) else loaded = true
+                } catch (x: CancellationException) {
+                    throw x
+                } catch (x: PitaError) {
+                    error = x.message; wantPlay = false
+                } catch (x: Exception) {
+                    error = x.friendly(); wantPlay = false
+                }
+                publish()
+            }
+            return
+        }
         try {
             val r = e.pita_load(WString(graph.providers.streamUri(t)), WString(t.title), WString(t.artist), WString(t.artwork.orEmpty()), at, flag(play))
             if (r != 0) failed(r) else loaded = true
@@ -171,7 +194,7 @@ class DesktopPlayer(private val graph: AppGraph, private val engine: Engine?) : 
         val s = graph.store.get("queue")?.let { runCatching { PitaJson.decodeFromString(Saved.serializer(), it) }.getOrNull() } ?: return
         if (s.queue.isNotEmpty() && q.items.isEmpty()) { q.set(s.queue, s.index); resumeAt = s.at; publish() }
     }
-    fun shutdown() { graph.tracker.update(null, false); engine?.pita_stop() }
+    fun shutdown() { loadJob?.cancel(); proxy.stop(); graph.tracker.update(null, false); engine?.pita_stop() }
 }
 
 /** Folder musik di Windows, dipilih pengguna. */

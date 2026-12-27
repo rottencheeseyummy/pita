@@ -84,14 +84,18 @@ class LyricsRepository(
     private val client: LrclibClient,
     private val store: Store,
     private val library: LocalLibrary,
+    private val fallback: (suspend (Track) -> Lyrics?)? = null,
 ) {
-    /** Urutan: lirik buatan pengguna, .lrc di sebelah berkas, cache, lalu LRCLIB. */
+    /** Urutan: lirik buatan pengguna, .lrc di sebelah berkas, cache, lalu LRCLIB (+ cadangan provider bila diizinkan). */
     suspend fun load(track: Track, onlineAllowed: Boolean): LyricsState {
         store.lyrics(track.key)?.let { (body, _) -> return LyricsState.Ready(PitaJson.decodeFromString(Lyrics.serializer(), body)) }
         library.sidecarLyrics(track)?.let { LrcParser.parse(it, "Berkas .lrc") }?.let { return LyricsState.Ready(it) }
         if (!onlineAllowed) return LyricsState.Disabled
         return try {
-            val found = client.find(track) ?: return LyricsState.Missing
+            val found = runCatching { client.find(track) }.getOrElse { e ->
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                fallback?.invoke(track) ?: throw e
+            } ?: fallback?.invoke(track) ?: return LyricsState.Missing
             store.putLyrics(track.key, PitaJson.encodeToString(Lyrics.serializer(), found), user = false)
             LyricsState.Ready(found)
         } catch (e: kotlinx.coroutines.CancellationException) { throw e }

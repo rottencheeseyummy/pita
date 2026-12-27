@@ -10,7 +10,35 @@ import io.ktor.http.encodeURLPathPart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.*
+
+/** Hasil resolusi audio siap putar dari provider. */
+sealed interface ResolvedStream {
+    /** URI langsung sederhana tanpa header khusus (Audius, Jamendo, berkas lokal). */
+    data class Uri(val uri: String) : ResolvedStream
+
+    /** Stream HTTP langsung dengan header wajib dan opsi chunking Range (YouTube Music). */
+    data class Direct(
+        val url: String,
+        val headers: Map<String, String> = emptyMap(),
+        val profileId: String = "",
+        val contentLength: Long? = null,
+        val mimeType: String? = null,
+        val requireBoundedRange: Boolean = false,
+        val rangeChunkSizeBytes: Long = 512L * 1024L,
+        val useRangeChunks: Boolean = false,
+        val sabrFallback: ((startMs: Long, positionMs: () -> Long) -> Flow<ByteArray>)? = null,
+    ) : ResolvedStream
+
+    /** Stream audio SABR/UMP berbasis Flow byte dari InnerTubeX. */
+    data class Sabr(
+        val profileId: String = "",
+        val mimeType: String = "audio/mp4",
+        val contentLength: Long? = null,
+        val open: (startMs: Long, positionMs: () -> Long) -> Flow<ByteArray>,
+    ) : ResolvedStream
+}
 
 /** Satu rak di halaman Jelajah. */
 data class Shelf(val provider: String, val id: String, val title: String)
@@ -22,7 +50,8 @@ sealed interface ProviderStatus {
 
 /**
  * Kontrak sumber musik. Menambah sumber baru cukup membuat satu kelas dan mendaftarkannya di [ProviderRegistry].
- * Metadata tidak pernah dianggap berarti bisa diputar: [streamUri] mengembalikan null bila audio tidak tersedia.
+ * Metadata tidak pernah dianggap berarti bisa diputar: [streamUri] mengembalikan null bila audio tidak tersedia
+ * secara statis (misalnya YouTube Music yang di-resolve secara dinamis lewat [resolve]).
  */
 interface MusicProvider {
     val id: String
@@ -36,6 +65,8 @@ interface MusicProvider {
     suspend fun searchArtists(query: String): List<Artist> = emptyList()
     suspend fun artistProfile(artistId: String): ArtistProfile? = null
     fun streamUri(track: Track): String?
+    suspend fun resolve(track: Track, excludedClients: Set<String> = emptySet(), preferMp4: Boolean = false): ResolvedStream =
+        streamUri(track)?.let(ResolvedStream::Uri) ?: throw PitaError.NotPlayable("Audio untuk \"${track.title}\" tidak tersedia di perangkat ini.")
 
     companion object { const val PAGE = 24 }
 }
@@ -234,9 +265,19 @@ data class SearchSection(val provider: MusicProvider, val tracks: List<Track>, v
 
 class ProviderRegistry(val providers: List<MusicProvider>) {
     fun byId(id: String) = providers.firstOrNull { it.id == id }
-    fun canPlay(track: Track) = byId(track.provider)?.streamUri(track) != null
-    fun streamUri(track: Track): String =
-        byId(track.provider)?.streamUri(track) ?: throw PitaError.NotPlayable("Audio untuk \"${track.title}\" tidak tersedia di perangkat ini.")
+    fun canPlay(track: Track): Boolean = when (val p = byId(track.provider)) {
+        null -> false
+        is YouTubeMusicProvider -> true
+        else -> p.streamUri(track) != null
+    }
+    fun streamUri(track: Track): String {
+        val p = byId(track.provider) ?: throw PitaError.NotPlayable("Audio untuk \"${track.title}\" tidak tersedia di perangkat ini.")
+        if (p is YouTubeMusicProvider) return p.placeholderUri(track.id)
+        return p.streamUri(track) ?: throw PitaError.NotPlayable("Audio untuk \"${track.title}\" tidak tersedia di perangkat ini.")
+    }
+    suspend fun resolve(track: Track, excludedClients: Set<String> = emptySet(), preferMp4: Boolean = false): ResolvedStream =
+        byId(track.provider)?.resolve(track, excludedClients, preferMp4)
+            ?: throw PitaError.NotPlayable("Audio untuk \"${track.title}\" tidak tersedia di perangkat ini.")
 
     /** Mencari di semua provider sekaligus; satu provider gagal tidak menggagalkan yang lain. */
     suspend fun search(query: String): List<SearchSection> = coroutineScope {
@@ -257,7 +298,7 @@ class ProviderRegistry(val providers: List<MusicProvider>) {
 
     companion object {
         fun default(http: HttpClient, library: LocalLibrary) = ProviderRegistry(
-            listOf(LocalProvider(library), AudiusProvider(http), JamendoProvider(http, BuildConfig.JAMENDO_CLIENT_ID)),
+            listOf(LocalProvider(library), YouTubeMusicProvider(http), AudiusProvider(http), JamendoProvider(http, BuildConfig.JAMENDO_CLIENT_ID)),
         )
     }
 }

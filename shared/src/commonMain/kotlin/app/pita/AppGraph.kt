@@ -58,7 +58,10 @@ class AppGraph(val platform: Platform) {
     val store = Store("${platform.dataDir}/pita.db")
     val providers = ProviderRegistry.default(http, platform.library)
     val local = providers.byId("local") as LocalProvider
-    val lyrics = LyricsRepository(LrclibClient(http), store, platform.library)
+    val ytMusic = providers.byId(YouTubeMusicProvider.PROVIDER_ID) as YouTubeMusicProvider
+    val lyrics = LyricsRepository(LrclibClient(http), store, platform.library) { t ->
+        if (t.provider == YouTubeMusicProvider.PROVIDER_ID) ytMusic.lyrics(t.id) else null
+    }
 
     private val _settings = MutableStateFlow(Settings())
     val settings: StateFlow<Settings> = _settings

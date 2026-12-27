@@ -213,7 +213,27 @@ class PitaPlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         val p = PitaAndroid.platform; val g = PitaAndroid.graph
-        val source = DefaultDataSource.Factory(this, OkHttpDataSource.Factory(p.okHttp).setUserAgent("$APP_NAME/$APP_VERSION"))
+        val baseSource = DefaultDataSource.Factory(this, OkHttpDataSource.Factory(p.okHttp).setUserAgent("$APP_NAME/$APP_VERSION"))
+        val ytFactory = YtMusicDataSource.Factory(g.ytMusic, p.okHttp)
+        val source = androidx.media3.datasource.DataSource.Factory {
+            val base = baseSource.createDataSource()
+            val yt = ytFactory.createDataSource()
+            object : androidx.media3.datasource.DataSource {
+                private var active: androidx.media3.datasource.DataSource = base
+                override fun addTransferListener(transferListener: androidx.media3.datasource.TransferListener) {
+                    base.addTransferListener(transferListener)
+                    yt.addTransferListener(transferListener)
+                }
+                override fun open(dataSpec: androidx.media3.datasource.DataSpec): Long {
+                    active = if (dataSpec.uri.scheme == app.pita.provider.YouTubeMusicProvider.URI_SCHEME) yt else base
+                    return active.open(dataSpec)
+                }
+                override fun read(buffer: ByteArray, offset: Int, length: Int): Int = active.read(buffer, offset, length)
+                override fun getUri(): Uri? = active.uri
+                override fun getResponseHeaders(): Map<String, List<String>> = active.responseHeaders
+                override fun close() = active.close()
+            }
+        }
         val exo = ExoPlayer.Builder(this).setMediaSourceFactory(DefaultMediaSourceFactory(source))
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
             .setHandleAudioBecomingNoisy(true).setWakeMode(C.WAKE_MODE_NETWORK)

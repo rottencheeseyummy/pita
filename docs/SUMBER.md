@@ -6,6 +6,7 @@ Ringkasan ini dibuat dari dokumentasi resmi yang dibaca pada Desember 2026. Syar
 
 | Sumber | Isi | Kunci | Batas |
 |---|---|---|---|
+| **YouTube Music (InnerTubeX)** | Katalog lengkap lagu, artis, tangga lagu, halaman artis, dan lirik cadangan lewat library [InnerTubeX](https://github.com/MetrolistGroup/innertubex) (`v0.14.0`, ekosistem MetrolistGroup/Metrolist) | Tidak perlu | Berlisensi **GPL-3.0**. Menggunakan API internal YouTube Music yang dapat berubah sewaktu-waktu dan memiliki batas ketentuan layanan YouTube. |
 | **Audius** | Lagu penuh yang diunggah artisnya sendiri | Tidak perlu | Bukan katalog label besar. Lagu berbayar atau terkunci disaring. Syarat API hanya mengizinkan cache per sesi, jadi Pita tidak menyimpan audio atau sampulnya di disk. |
 | **Jamendo** | Musik berlisensi Creative Commons | Perlu client ID | Non-komersial. Lisensi dan tautan asal ditampilkan di detail lagu. |
 | **Berkas lokal** | Musik milik pengguna | Tidak perlu | Android membaca MediaStore, Windows membaca folder pilihan pengguna. |
