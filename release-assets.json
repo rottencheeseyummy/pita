@@ -1,0 +1,72 @@
+{
+  "commit": "be6f92d16a4a479a93462bf9fddfa1ed631ee7a2",
+  "assets": {
+    "Pita-1.0.2-universal.apk": {
+      "parts": [
+        "cc1499ce6beb06ecd4e93b5646f887f57396bccf",
+        "0401049cda3931fbc528455746154ee91e0a442b"
+      ],
+      "sha256": "65641658bb3366fddfbe71bf3974ef62f056ace4024b275139978b7be13cfe71"
+    },
+    "Pita-1.0.2-arm64-v8a.apk": {
+      "parts": [
+        "160ffdcf0698624f8cf34e45bddd9268effa0599"
+      ],
+      "sha256": "4e01a5e3bfdca4255dd63f8ab31b03b4fb5d6d887ae6d427d5a25c9265f4aea5"
+    },
+    "Pita-1.0.2-armeabi-v7a.apk": {
+      "parts": [
+        "59ccf486a5803c61e123a237a0d99d3696e0fcc2"
+      ],
+      "sha256": "9f01f3209676ac38566ccfbdfb681d5bf8384b46a5a63cb2bc8d16a54bb9ee3a"
+    },
+    "Pita-1.0.2-x86_64.apk": {
+      "parts": [
+        "c1d2b3a47fb4b39e427152024565c42e92f50be3"
+      ],
+      "sha256": "96ec4f70759e9cba0d1b2978585eaf4628931f2cb1a041ecd381c7a062c7dafd"
+    },
+    "Pita-1.0.2.msi": {
+      "parts": [
+        "3e604a0bf1ae78f8f01d5b2f74f8628859c59792",
+        "ed5720bf998cbdb702c32d756fa21334343b774d",
+        "a6ea963ba34b3f56d1b7b02ae94e2023b8306ffe",
+        "6a2f6cd24321e0cbedccd66659987e2d93a974f8",
+        "c0e846b4b5bf22582d6949a829bd1934da1f51dd",
+        "5e3b1da367c6e33abf24ee025ae4870db05f6e6e",
+        "0911c60d95abcfe89e5e3c9420623b628daf35ca",
+        "a2b2c7364a56256b075c627d6476decd9d1e2e9f",
+        "6caa739ef57c935c388577a3b26bd9db83ffbdcd",
+        "3286fdb16a4f0161ec9f42fc0ed50865b653c2ab",
+        "7717fe4e6c6540d30d7afb0bfafabe846c34bb74",
+        "d68e4c08827e7b0ee887b3c60f0ca116e440c4f9",
+        "336845a4ba36ec77de47a0ee3c70e641c7785b18",
+        "8ce066a55d90347edf046fe2580f4e8fd197d837",
+        "0f7eb16d0dad798d66f481103bf95c159369c087"
+      ],
+      "sha256": "7c572c3403289e2b7db3d497700a9c4a6aa146864c806114191a16f2c92f7c5b"
+    },
+    "Pita-1.0.2-windows-portable.zip": {
+      "parts": [
+        "1e21356a947eb3d5b19d9bde558ae21cb02430fa",
+        "90684c2bda2e094c9870072dd696ccfecf7dcef2",
+        "06113ffcc51763ffa1facae308dc2cba10d63c2d",
+        "06dcfaf761f13416382fbec10b14917b45130b49",
+        "8f7e0843144cce6796b4c96cac5688a8c123752e",
+        "a898635adcaa8bcd68266ef19ee00363076bef5b",
+        "a419ca414d9626809367d3bfede797ba9fe45f63",
+        "7bc7f1de89c8e877b982620bc6966f251ee70eff",
+        "c20dccaf05909a8017ebeec74480268a8f4d2541",
+        "581ba5c44675929018903a8c96a52741678a6dd6",
+        "3e7e3a02ae626d4e5bb2a99802f9ace4e8800dd6",
+        "780143445464f26f6c8251311594a22c6da78cef",
+        "1117003ccada38f82cb9c7972bd494091d0eed65",
+        "6d213dfedba48d7b62da14f7fef29a4566284aa2",
+        "3e4c72775474a5578cc7ac9548f22da35d9e10af",
+        "0f80a9c7a485be13fde77af569c15e7fba0bd4c3",
+        "38f54b3e10ce4aef91a6436c17c5248f86893c34"
+      ],
+      "sha256": "cb69b62181dabdc824c1d528ac10e5d38d99f55f81325a7350ac44d46b4ebf38"
+    }
+  }
+}

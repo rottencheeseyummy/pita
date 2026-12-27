@@ -69,6 +69,8 @@ kotlin {
                 implementation(libs.sqlite.bundled)
             }
         }
+        androidMain.get().kotlin.srcDir("src/jvmAndAndroidMain/kotlin")
+        jvmMain.get().kotlin.srcDir("src/jvmAndAndroidMain/kotlin")
         androidMain.dependencies {
             implementation(libs.coroutines.android)
             implementation(libs.activity.compose)

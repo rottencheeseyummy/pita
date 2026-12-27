@@ -22,9 +22,8 @@ class YtMusicLiveTest {
             val songs = yt.search("Tulus Hati-Hati di Jalan")
             println("Search songs: ${songs.size}, first=${songs.firstOrNull()?.let { "${it.title} - ${it.artist} (${it.id}, artistId=${it.artistId}, dur=${it.durationMs}ms)" }}")
             assertTrue(songs.isNotEmpty(), "Search songs should not be empty")
-            val first = songs.first()
 
-            val artists = yt.searchArtists("Hindia")
+            val artists = yt.searchArtists("Lana Del Rey")
             println("Search artists: ${artists.size}, first=${artists.firstOrNull()?.let { "${it.name} (${it.id}) ${it.subtitle}" }}")
             assertTrue(artists.isNotEmpty(), "Search artists should not be empty")
 
@@ -32,6 +31,7 @@ class YtMusicLiveTest {
             println("Artist profile: ${profile?.artist?.name}, subs=${profile?.subscribers}, tracks=${profile?.tracks?.size}")
             assertTrue((profile?.tracks?.size ?: 0) >= 5, "Artist profile should have tracks")
 
+            val first = requireNotNull(profile).tracks.first { it.artist.contains("Lana Del Rey", ignoreCase = true) }
             val home = yt.shelf("home")
             println("Home shelf tracks: ${home.size}")
             assertTrue(home.isNotEmpty(), "Home shelf should not be empty")
@@ -41,9 +41,8 @@ class YtMusicLiveTest {
             assertTrue(charts.isNotEmpty(), "Charts shelf should not be empty")
 
             val resolved = yt.resolveVideo(first.id, preferMp4 = true)
-            println("Resolved stream type: ${resolved::class.simpleName} $resolved")
+            println("Resolved stream type: ${resolved::class.simpleName}")
             val localUrl = proxy.register(first.id, resolved)
-            println("Proxy URL: $localUrl")
 
             // Test fetching via local loopback proxy (HEAD + start + past 1MB + EOF)
             val total = if (resolved is ResolvedStream.Direct) resolved.contentLength else null
